@@ -1,0 +1,10 @@
+RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description,Images,RecipeCategory,Keywords,RecipeIngredientQuantities,RecipeIngredientParts,AggregatedRating,ReviewCount,Calories,RecipeInstructions
+38,Low-Fat Berry Blue Frozen Dessert,1533,Dancer,PT24H,PT45M,PT24H45M,1999-08-09T21:46:00Z,"Make and share this, ""really"" good.
+Second line, with a comma.","c(""https://img.example/a.jpg"")",Frozen Desserts,"c(""Dessert"", ""Low Protein"")","c(""4"", ""1/4"")","c(""blueberries"", ""granulated sugar"", ""vanilla yogurt"", ""lemon juice"")",4.5,4,170.9,"c(""Toss berries with sugar."")"
+39,Biryani,1567,elly9812,PT25M,PT4H,PT4H25M,1999-08-29T13:12:00Z,Spicy.,NA,Chicken Breast,NA,NA,"c(""saffron"", ""milk"", ""hot green chili peppers"", ""onions"", ""garlic"", ""clove"", ""chicken breasts"")",3,1,1110.7,"c(""Soak saffron."")"
+40,Best Lemonade,1566,Stephen,PT5M,PT30M,PT35M,1999-09-05T19:52:00Z,Refreshing,NA,Beverages,NA,NA,"c(""sugar"", ""lemons, rind of"", ""lemon, zest of"", ""fresh water"", ""fresh lemon juice"")",4.5,10,311.1,"c(""Stir."")"
+41,No Rating Cake,1,a,PT1H,PT10M,PT1H10M,x,Never rated,NA,Dessert,NA,NA,"c(""flour"", ""eggs"")",NA,NA,300,x
+42,Simple Butter,1,a,,PT2M,PT2M,x,"One ingredient, no c()",NA,Spreads,NA,NA,"""butter""",5,2,100,x
+43,Garlic Chicken Bake,1,a,PT40M,PT15M,PT55M,x,Weeknight,NA,Chicken,NA,NA,"c(""Chicken Thighs"", ""Garlic"", ""olive oil"")",4,3,450,x
+44,Overnight Oats,1,a,,PT5M,P1DT2H,x,Uses days,NA,Breakfast,NA,NA,"c(""oats"", ""milk"")",4,8,250,x
+45,Mystery Dish,1,a,,,,x,No time at all,NA,x,NA,NA,character(0),3.5,1,1,x
