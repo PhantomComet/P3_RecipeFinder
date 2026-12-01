@@ -149,9 +149,29 @@ inline int parseDurationMinutes(const std::string& raw) {
 //   - if you found no quotes at all, the whole field is one ingredient
 // ----------------------------------------------------------------------------
 inline std::vector<std::string> parseIngredients(const std::string& raw) {
-    // TODO
-    (void)raw;
-    return {};
+    std::vector<std::string> result;
+    std::string s = trim(raw);
+    if (s.empty() || s == "NA" || s == "character(0)") {
+        return result;
+    }
+
+    size_t pos = 0;
+    while (true) {
+        size_t open = s.find('"', pos);
+        if (open == std::string::npos) break;
+        size_t close = s.find('"', open + 1);
+        if (close == std::string::npos) break;
+
+        std::string item = trim(s.substr(open + 1, close - open - 1));
+        if (!item.empty()) result.push_back(toLower(item));
+
+        pos = close + 1;
+    }
+
+    if (result.empty()) {
+        result.push_back(toLower(s));
+    }
+    return result;
 }
 
 // ----------------------------------------------------------------------------
@@ -180,10 +200,44 @@ inline std::vector<std::string> parseIngredients(const std::string& raw) {
 // Remember to fields.clear() at the start.
 // ----------------------------------------------------------------------------
 inline bool readCsvRecord(std::istream& in, std::vector<std::string>& fields) {
-    // TODO
-    (void)in;
     fields.clear();
-    return false;
+    std::string field;
+    bool inQuotes = false;
+    bool sawAnything = false;
+    char c;
+
+    while (in.get(c)) {
+        sawAnything = true;
+        if (inQuotes) {
+            if (c == '"') {
+                if (in.peek() == '"') {
+                    field += '"';     // "" inside quotes = one real quote
+                    in.get();         // skip the second quote
+                } else {
+                    inQuotes = false; // closing quote
+                }
+            } else {
+                field += c;           // commas and newlines count as text here
+            }
+        } else {
+            if (c == '"') {
+                inQuotes = true;
+            } else if (c == ',') {
+                fields.push_back(field);
+                field.clear();
+            } else if (c == '\n') {
+                break;                // end of this row
+            } else if (c != '\r') {
+                field += c;
+            }
+        }
+    }
+
+    if (!sawAnything) {
+        return false;                 // nothing left in the file
+    }
+    fields.push_back(field);          // the last column has no comma after it
+    return true;
 }
 
 } // namespace loader
@@ -221,9 +275,68 @@ inline bool readCsvRecord(std::istream& in, std::vector<std::string>& fields) {
 // ----------------------------------------------------------------------------
 inline std::vector<Recipe> loadRecipes(const std::string& filename, size_t maxRecipes = 100000) {
     std::vector<Recipe> recipes;
-    // TODO
-    (void)filename; (void)maxRecipes;
-    std::cout << "loadRecipes not written yet (STEP 6)\n";
+    std::ifstream file(filename, std::ios::binary);
+    if (!file.is_open()) {
+        std::cout << "Could not open \"" << filename << "\".\n";
+        return recipes;
+    }
+
+    // 1. Header row -> map of column name to index
+    std::vector<std::string> fields;
+    if (!loader::readCsvRecord(file, fields)) {
+        std::cout << "\"" << filename << "\" is empty.\n";
+        return recipes;
+    }
+    std::unordered_map<std::string, size_t> column;
+    for (size_t i = 0; i < fields.size(); i++) {
+        std::string name = loader::trim(fields[i]);
+        if (i == 0 && name.rfind("\xEF\xBB\xBF", 0) == 0) {
+            name = name.substr(3);    // strip invisible BOM some CSVs start with
+        }
+        column[name] = i;
+    }
+    if (!column.count("RecipeId") || !column.count("Name") || !column.count("AggregatedRating")) {
+        std::cout << "CSV is missing a required column.\n";
+        return recipes;
+    }
+
+    // Safe lookup: "" if the column is missing or the row is short
+    auto get = [&](const std::string& col) -> std::string {
+        auto it = column.find(col);
+        if (it == column.end() || it->second >= fields.size()) return "";
+        return fields[it->second];
+    };
+
+    // 2. Read rows
+    recipes.reserve(maxRecipes);
+    size_t rowsRead = 0, skipped = 0;
+    while (recipes.size() < maxRecipes && loader::readCsvRecord(file, fields)) {
+        rowsRead++;
+
+        std::string name = loader::trim(get("Name"));
+        int minutes = loader::parseDurationMinutes(get("TotalTime"));
+        if (minutes < 0) minutes = loader::parseDurationMinutes(get("CookTime"));
+
+        double id = 0, rating = 0;
+        bool ok = !name.empty() && minutes >= 0
+                  && loader::parseDouble(get("RecipeId"), id)
+                  && loader::parseDouble(get("AggregatedRating"), rating);
+        if (!ok) {
+            skipped++;
+            continue;
+        }
+
+        Recipe r;
+        r.id = static_cast<int>(id);
+        r.name = name;
+        r.cookingTime = minutes;
+        r.rating = rating;
+        r.ingredients = loader::parseIngredients(get("RecipeIngredientParts"));
+        recipes.push_back(r);
+    }
+
+    std::cout << "Loaded " << recipes.size() << " recipes (read " << rowsRead
+              << " rows, skipped " << skipped << " missing time or rating).\n";
     return recipes;
 }
 
