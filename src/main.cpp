@@ -12,6 +12,7 @@
 // Recipe struct is in Recipe.h, CSV loader is in RecipeLoader.h (Sean)
 #include "Recipe.h"
 #include "RecipeLoader.h"
+#include "MergeSort.h"
 
 // quick sort
 
@@ -61,59 +62,6 @@ void quickSortByRating(std::vector<Recipe>& arr, int low, int high) {
 
 
 // real loader and menu replace the placeholders (menu is at the bottom of this file)
-
-
-//I did a place holder for Logan merge sort (Placeholder)
-void mergeByTime(std::vector<Recipe>& arr, int left, int mid, int right) {
-    std::vector<Recipe> temp(right - left + 1);
-    int i = left, j = mid + 1, k = 0;
-
-    while (i <= mid && j <= right) {
-        if (arr[i].cookingTime <= arr[j].cookingTime) {
-            temp[k++] = arr[i++];
-        } else {
-            temp[k++] = arr[j++];
-        }
-    }
-    while (i <= mid) temp[k++] = arr[i++];
-    while (j <= right) temp[k++] = arr[j++];
-
-    for (int m = 0; m < k; m++) arr[left + m] = temp[m];
-}
-
-void mergeSortByTime(std::vector<Recipe>& arr, int left, int right) {
-    if (left >= right) return;
-    int mid = left + (right - left) / 2;
-    mergeSortByTime(arr, left, mid);
-    mergeSortByTime(arr, mid + 1, right);
-    mergeByTime(arr, left, mid, right);
-}
-
-void mergeByRating(std::vector<Recipe>& arr, int left, int mid, int right) {
-    std::vector<Recipe> temp(right - left + 1);
-    int i = left, j = mid + 1, k = 0;
-
-    while (i <= mid && j <= right) {
-        if (arr[i].rating >= arr[j].rating) {
-            temp[k++] = arr[i++];
-        } else {
-            temp[k++] = arr[j++];
-        }
-    }
-    while (i <= mid) temp[k++] = arr[i++];
-    while (j <= right) temp[k++] = arr[j++];
-
-    for (int m = 0; m < k; m++) arr[left + m] = temp[m];
-}
-
-void mergeSortByRating(std::vector<Recipe>& arr, int left, int right) {
-    if (left >= right) return;
-    int mid = left + (right - left) / 2;
-    mergeSortByRating(arr, left, mid);
-    mergeSortByRating(arr, mid + 1, right);
-    mergeByRating(arr, left, mid, right);
-}
-
 
 // ============================== Menu and search (Sean) ==============================
 
