@@ -1,3 +1,10 @@
 ﻿*.exe
 *.o
 recipe_test
+
+# Kaggle dataset (too big for GitHub, see README)
+data/
+# build output
+recipefinder
+test_loader
+STEPS.md
