@@ -9,7 +9,7 @@
 #include <sstream>
 
 
-// STEP 1 (Sean): the Recipe struct moved to Recipe.h so the loader can use it too
+// Recipe struct is in Recipe.h, CSV loader is in RecipeLoader.h (Sean)
 #include "Recipe.h"
 #include "RecipeLoader.h"
 
@@ -60,8 +60,7 @@ void quickSortByRating(std::vector<Recipe>& arr, int low, int high) {
 }
 
 
-// (Sean) Isabel's placeholder loadRecipes / displayMenu / printTop5 were removed here.
-// The real versions are in RecipeLoader.h and the MENU section at the bottom of this file.
+// real loader and menu replace the placeholders (menu is at the bottom of this file)
 
 
 //I did a place holder for Logan merge sort (Placeholder)
@@ -116,28 +115,12 @@ void mergeSortByRating(std::vector<Recipe>& arr, int left, int right) {
 }
 
 
-// ============================================================================
-// MENU + SEARCH  (Sean)
-// Everything below is yours. Each function compiles as a stub, so you can
-// build after every step:   g++ -std=c++17 -o recipefinder src/main.cpp
-// ============================================================================
+// ============================== Menu and search (Sean) ==============================
 
 enum class SortKey { Time, Rating };
 enum class Algorithm { Quick, Merge };
 
-// ----------------------------------------------------------------------------
-// STEP 7a: readChoice
-// Read a WHOLE line with std::getline(std::cin, line) and turn it into an int.
-// If it isn't a number in [low, high], print
-//   "Please enter a number from <low> to <high>: "
-// and ask again (loop).
-// If getline fails (EOF), return `high` so the program can't loop forever.
-//
-// Why getline instead of `std::cin >> choice`? With cin >>, typing "abc"
-// puts cin in a fail state and the menu loops forever, and mixing >> with
-// getline leaves a stray '\n' that skips the next search prompt.
-// Hint: std::stoi inside try/catch; use loader::trim on the line first.
-// ----------------------------------------------------------------------------
+// read a whole line, keep asking until the number is in range
 int readChoice(int low, int high) {
     std::string line;
     while (true) {
@@ -151,10 +134,7 @@ int readChoice(int low, int high) {
     }
 }
 
-// ----------------------------------------------------------------------------
-// STEP 7b: readLine
-// Print `prompt`, read one line with getline, return it trimmed.
-// ----------------------------------------------------------------------------
+// print a prompt and return the trimmed input
 std::string readLine(const std::string& prompt) {
     std::cout << prompt;
     std::string line;
@@ -162,17 +142,7 @@ std::string readLine(const std::string& prompt) {
     return loader::trim(line);
 }
 
-// ----------------------------------------------------------------------------
-// STEP 7c: displayMenu
-// Print the main menu:
-//   ========== RECIPE FINDER ==========
-//   1. Search recipes by name
-//   2. Search recipes by ingredient(s)
-//   3. Browse all recipes
-//   4. Compare Quick Sort vs Merge Sort
-//   5. Exit
-//   Enter your choice:
-// ----------------------------------------------------------------------------
+// print the main menu
 void displayMenu() {
     std::cout << "\n========== RECIPE FINDER ==========\n"
               << "1. Search recipes by name\n"
@@ -183,14 +153,7 @@ void displayMenu() {
               << "Enter your choice: ";
 }
 
-// ----------------------------------------------------------------------------
-// STEP 8a: searchByName
-// Return every recipe whose name CONTAINS `query`, ignoring case.
-//   "lemon" matches "Best Lemonade" and "Lemon Bars".
-// Algorithm: lowercase the query once; for each recipe, lowercase its name
-// and check name.find(q) != std::string::npos.
-// Big-O for report: O(n * s), n = recipes, s = name length
-// ----------------------------------------------------------------------------
+// return recipes whose name contains the search text, ignoring case
 std::vector<Recipe> searchByName(const std::vector<Recipe>& recipes, const std::string& query) {
     std::vector<Recipe> results;
     std::string q = loader::toLower(query);
@@ -202,21 +165,15 @@ std::vector<Recipe> searchByName(const std::vector<Recipe>& recipes, const std::
     return results;
 }
 
-// ----------------------------------------------------------------------------
-// STEP 8b: searchByIngredients
-// `query` is comma separated, e.g. "chicken, garlic".
-// Return recipes that contain EVERY wanted ingredient. Partial matches count:
-// "chicken" matches the ingredient "chicken breasts".
-//
-// Algorithm:
-//   1. Split the query on ',' (std::stringstream + getline(ss, item, ',')),
-//      trim + lowercase each piece, skip empty pieces -> vector `wanted`.
-//      If `wanted` is empty, return {}.
-//   2. For each recipe: for each wanted w, check whether ANY of
-//      recipe.ingredients contains w. If one w isn't found, the recipe fails.
-//      (Ingredients are already lowercase from parseIngredients.)
-// Big-O for report: O(n * k * m), k = wanted ingredients, m = ingredients per recipe
-// ----------------------------------------------------------------------------
+// true if any of the recipe's ingredients contains the word
+bool hasIngredient(const Recipe& r, const std::string& word) {
+    for (const std::string& ing : r.ingredients) {
+        if (ing.find(word) != std::string::npos) return true;
+    }
+    return false;
+}
+
+// split the search on commas, return recipes that contain every ingredient
 std::vector<Recipe> searchByIngredients(const std::vector<Recipe>& recipes, const std::string& query) {
     std::vector<std::string> wanted;
     std::stringstream ss(query);
@@ -232,14 +189,7 @@ std::vector<Recipe> searchByIngredients(const std::vector<Recipe>& recipes, cons
     for (const Recipe& r : recipes) {
         bool hasAll = true;
         for (const std::string& w : wanted) {
-            bool found = false;
-            for (const std::string& ing : r.ingredients) {
-                if (ing.find(w) != std::string::npos) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
+            if (!hasIngredient(r, w)) {
                 hasAll = false;
                 break;
             }
@@ -249,21 +199,9 @@ std::vector<Recipe> searchByIngredients(const std::vector<Recipe>& recipes, cons
     return results;
 }
 
-// ----------------------------------------------------------------------------
-// STEP 9a: timedSort
-// Sort `data` in place with the chosen algorithm + key and return the time it
-// took in milliseconds.
-// Calls INTO teammates' code (names must match exactly):
-//   Isabel: quickSortByTime(data, 0, last)   quickSortByRating(data, 0, last)
-//   Logan:  mergeSortByTime(data, 0, last)   mergeSortByRating(data, 0, last)
-// where last = (int)data.size() - 1   (cast BEFORE subtracting: size_t 0 - 1
-// wraps around to a huge number).
-// Timing: same pattern Isabel used in her case 1, with
-//   std::chrono::high_resolution_clock::now() before/after, and
-//   std::chrono::duration<double, std::milli>(end - start).count()
-// ----------------------------------------------------------------------------
+// run quick sort or merge sort on the chosen field, return the time in ms
 double timedSort(std::vector<Recipe>& data, SortKey key, Algorithm algo) {
-    int last = static_cast<int>(data.size()) - 1;
+    int last = (int)data.size() - 1;
     auto start = std::chrono::high_resolution_clock::now();
 
     if (algo == Algorithm::Quick) {
@@ -278,42 +216,21 @@ double timedSort(std::vector<Recipe>& data, SortKey key, Algorithm algo) {
     return std::chrono::duration<double, std::milli>(end - start).count();
 }
 
-// ----------------------------------------------------------------------------
-// STEP 9b: printRecipes
-// Print recipes[start] .. recipes[start + count - 1] (stop early at the end):
-//   12. Garlic Chicken Bake
-//      Time: 55 min | Rating: 4 | Ingredients: chicken thighs, garlic, olive oil
-// Number from start+1. Show at most 5 ingredients, then ", ..." if there are more.
-// ----------------------------------------------------------------------------
+// print recipes with time, rating, and up to 5 ingredients
 void printRecipes(const std::vector<Recipe>& recipes, size_t start, size_t count) {
     for (size_t i = start; i < start + count && i < recipes.size(); i++) {
         const Recipe& r = recipes[i];
         std::cout << "  " << (i + 1) << ". " << r.name << "\n"
                   << "     Time: " << r.cookingTime << " min | Rating: " << r.rating;
-        if (!r.ingredients.empty()) {
-            std::cout << " | Ingredients: ";
-            size_t shown = std::min<size_t>(r.ingredients.size(), 5);
-            for (size_t j = 0; j < shown; j++) {
-                std::cout << r.ingredients[j] << (j + 1 < shown ? ", " : "");
-            }
-            if (r.ingredients.size() > shown) std::cout << ", ...";
+        for (size_t j = 0; j < r.ingredients.size() && j < 5; j++) {
+            std::cout << (j == 0 ? " | Ingredients: " : ", ") << r.ingredients[j];
         }
+        if (r.ingredients.size() > 5) std::cout << ", ...";
         std::cout << "\n";
     }
 }
 
-// ----------------------------------------------------------------------------
-// STEP 9c: sortAndShow
-// Used after a search and for "browse all".
-//   1. If results is empty: print "No recipes matched." and return.
-//   2. Print "<N> recipe(s) found."
-//   3. Ask Sort by: 1. Cook time (fastest first)  2. Rating (highest first)
-//   4. Ask Algorithm: 1. Quick Sort  2. Merge Sort
-//   5. Copy `results` (don't sort the caller's vector), call timedSort,
-//      print "<Quick Sort|Merge Sort> sorted N recipes in X ms"
-//   6. Page through 10 at a time with printRecipes. After each page (if
-//      more remain) ask "1. Show next 10  2. Back to main menu".
-// ----------------------------------------------------------------------------
+// ask how to sort, sort a copy, show the time, print 10 at a time
 void sortAndShow(const std::vector<Recipe>& results) {
     if (results.empty()) {
         std::cout << "\nNo recipes matched.\n";
@@ -332,30 +249,19 @@ void sortAndShow(const std::vector<Recipe>& results) {
     std::cout << "\n" << (algo == Algorithm::Quick ? "Quick Sort" : "Merge Sort")
               << " sorted " << sorted.size() << " recipes in " << ms << " ms\n\n";
 
-    const size_t pageSize = 10;
-    size_t shown = 0;
-    while (shown < sorted.size()) {
-        printRecipes(sorted, shown, pageSize);
-        shown = std::min(shown + pageSize, sorted.size());
-        if (shown >= sorted.size()) break;
-        std::cout << "\n  1. Show next " << pageSize << "\n  2. Back to main menu\nChoice: ";
+    for (size_t shown = 0; shown < sorted.size(); shown += 10) {
+        printRecipes(sorted, shown, 10);
+        if (shown + 10 >= sorted.size()) break;
+        std::cout << "\n  1. Show next 10\n  2. Back to main menu\nChoice: ";
         if (readChoice(1, 2) == 2) break;
         std::cout << "\n";
     }
 }
 
-// ----------------------------------------------------------------------------
-// STEP 10: compareAlgorithms
-// For each key (Time, then Rating):
-//   make TWO copies of `recipes`, timedSort one with Quick and one with Merge,
-//   print both times and which was faster.
-// Identical copies keep the comparison fair. This is what Isabel's old
-// case 3 did; you're just reusing timedSort.
-// ----------------------------------------------------------------------------
+// sort identical copies with both algorithms and compare the times
 void compareAlgorithms(const std::vector<Recipe>& recipes) {
-    std::cout << "\nComparing on " << recipes.size() << " recipes (identical copies for each run)\n";
-    const SortKey keys[] = {SortKey::Time, SortKey::Rating};
-    for (SortKey key : keys) {
+    std::cout << "\nComparing on " << recipes.size() << " recipes\n";
+    for (SortKey key : {SortKey::Time, SortKey::Rating}) {
         std::vector<Recipe> forQuick = recipes;
         std::vector<Recipe> forMerge = recipes;
         double qs = timedSort(forQuick, key, Algorithm::Quick);
@@ -367,20 +273,7 @@ void compareAlgorithms(const std::vector<Recipe>& recipes) {
     }
 }
 
-// ----------------------------------------------------------------------------
-// STEP 7d: main
-// 1. path = argv[1] if given, else "data/recipes.csv"
-// 2. recipes = loadRecipes(path)
-// 3. While recipes is empty: readLine("Enter the path to recipes.csv (or press
-//    Enter to quit): "); empty answer -> return 1; else try loadRecipes again.
-// 4. Menu loop: displayMenu(); choice = readChoice(1, 5); 5 -> break.
-//      1 -> q = readLine("Recipe name contains: "); sortAndShow(searchByName(recipes, q))
-//      2 -> q = readLine("Ingredients (comma separated, e.g. chicken, garlic): ");
-//           sortAndShow(searchByIngredients(recipes, q))
-//      3 -> sortAndShow(recipes)
-//      4 -> compareAlgorithms(recipes)
-// 5. Print "Goodbye!" and return 0.
-// ----------------------------------------------------------------------------
+// load the recipes and run the menu until Exit
 int main(int argc, char* argv[]) {
     std::string path = argc > 1 ? argv[1] : "data/recipes.csv";
     std::cout << "Loading recipes from " << path << " ...\n";

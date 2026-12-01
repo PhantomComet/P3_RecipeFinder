@@ -1,8 +1,5 @@
-// Step-by-step checker for RecipeLoader.h
-// Build + run from the repo root:
-//   g++ -std=c++17 -o test_loader tests/test_loader.cpp && ./test_loader
-// Steps you haven't written yet will show FAIL. That's expected.
-// (Needs STEP 1 done first, because it uses Recipe::ingredients.)
+// tests for each part of the CSV loader, using a small sample file
+// Run from the repo root: g++ -std=c++17 -o test_loader tests/test_loader.cpp && ./test_loader
 
 #include "../src/RecipeLoader.h"
 
@@ -28,7 +25,7 @@ static std::string show(const std::vector<std::string>& v) {
 int main() {
     using namespace loader;
 
-    std::cout << "\nSTEP 2: trim / toLower / parseDouble\n";
+    std::cout << "\ntrim / toLower / parseDouble\n";
     check(trim("  hi \r\n") == "hi", "trim(\"  hi \\r\\n\") == \"hi\"");
     check(trim("   ").empty(), "trim of all spaces is empty");
     check(toLower("Chicken BREAST") == "chicken breast", "toLower");
@@ -38,7 +35,7 @@ int main() {
     check(!parseDouble("", d), "parseDouble(\"\") fails");
     check(!parseDouble("abc", d), "parseDouble(\"abc\") fails");
 
-    std::cout << "\nSTEP 3: parseDurationMinutes\n";
+    std::cout << "\nparseDurationMinutes\n";
     check(parseDurationMinutes("PT45M") == 45, "PT45M -> 45");
     check(parseDurationMinutes("PT1H30M") == 90, "PT1H30M -> 90");
     check(parseDurationMinutes("PT24H45M") == 1485, "PT24H45M -> 1485");
@@ -47,7 +44,7 @@ int main() {
     check(parseDurationMinutes("NA") == -1, "NA -> -1");
     check(parseDurationMinutes("PT") == -1, "PT (no units) -> -1");
 
-    std::cout << "\nSTEP 4: parseIngredients\n";
+    std::cout << "\nparseIngredients\n";
     auto ing = parseIngredients("c(\"Blueberries\", \"granulated sugar\", \"lemon juice\")");
     check(ing == std::vector<std::string>{"blueberries", "granulated sugar", "lemon juice"},
           "c(...) list -> " + show(ing));
@@ -56,7 +53,7 @@ int main() {
     check(parseIngredients("character(0)").empty(), "character(0) -> {}");
     check(parseIngredients("NA").empty(), "NA -> {}");
 
-    std::cout << "\nSTEP 5: readCsvRecord\n";
+    std::cout << "\nreadCsvRecord\n";
     std::istringstream csv(
         "a,b,c\r\n"
         "1,\"has, comma\",\"say \"\"hi\"\"\"\n"
@@ -71,7 +68,7 @@ int main() {
     check(ok && f.size() == 3 && f[1] == "two\nlines", "newline inside quotes stays in one field");
     check(!readCsvRecord(csv, f), "returns false at end of file");
 
-    std::cout << "\nSTEP 6: loadRecipes(tests/sample_recipes.csv)\n";
+    std::cout << "\nloadRecipes(tests/sample_recipes.csv)\n";
     std::vector<Recipe> r = loadRecipes("tests/sample_recipes.csv");
     // 8 rows: "No Rating Cake" (rating NA) and "Mystery Dish" (no time) get skipped
     check(r.size() == 6, "loads 6 of 8 rows (got " + std::to_string(r.size()) + ")");

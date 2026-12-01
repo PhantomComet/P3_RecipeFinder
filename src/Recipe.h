@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-
+// shared by main.cpp, the loader, and the merge sort
 struct Recipe {
     int id;
     std::string name;
